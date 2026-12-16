@@ -1,141 +1,105 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Snowboarding | Ethan</title>
-  <link rel="stylesheet" href="css/snowboarding.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowboarding</title>
+<link rel="stylesheet" href="css/snowboarding.css">
 </head>
 <body>
 
-  <div class="topnav" id="top">
-    <a href="index.html">Home</a>
-    <a href="resume.html">Résumé</a>
-    <a href="contact.html">Contact</a>
-    <a href="app.html">SnowZone App</a>
-    <a href="#about">Why I Ride</a>
-    <a href="#steps">Getting Started</a>
-    <a href="#video">Video</a>
-    <a href="#data">Data</a>
+<div id="top" class="header">
+  <h1>Snowboarding</h1>
+  <p>by Ethan Kim</p>
+  <div class="sticker">My first website!</div>
+</div>
+
+<div class="menu">
+  <a href="index.html">Home</a> |
+  <a href="resume.html">Resume</a> |
+  <a href="contact.html">Contact</a> |
+  <a href="app.html">SnowZone App</a> |
+  <a href="#video">Jump to the Video</a> |
+  <a href="#tableau">Jump to my Tableau</a>
+</div>
+
+<div class="box">
+  <h2>Why I Like Snowboarding</h2>
+  <p>Snowboarding is one of my favorite things to do in the winter. Utah has really good snow and
+  I like going up to the mountains with my friends on the weekends. There is always something new
+  to learn, like a new trick or a new run.</p>
+  <p>Here is a picture of me in the ocean. When there is no snow I go to the beach instead!</p>
+  <img src="assets/img/wave-ride.jpg" alt="A bodyboarder riding a breaking wave while another rider waits in the water" width="500">
+</div>
+
+<div class="box">
+  <h2>How to Start Snowboarding</h2>
+  <ol>
+    <li>Get the right gear
+      <ul>
+        <li>Snowboard</li>
+        <li>Boots</li>
+        <li>Helmet and goggles</li>
+      </ul>
+    </li>
+    <li>Pick your stance
+      <ul>
+        <li>Regular (left foot forward)</li>
+        <li>Goofy (right foot forward)</li>
+      </ul>
+    </li>
+    <li>Practice on the bunny hill</li>
+    <li>Go on the blue runs when you are ready</li>
+  </ol>
+</div>
+
+<div class="box" id="video">
+  <h2>Snowboarding Video</h2>
+  <iframe width="560" height="315" src="https://www.youtube.com/embed/-p_Nu4AHM6Q" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
+<div class="box" id="tableau">
+  <h2>My Tableau Dashboard</h2>
+  <p>I made this in Tableau. You can click on it!</p>
+  <div class='tableauPlaceholder' id='viz1' style='position: relative'>
+    <noscript><a href='https://public.tableau.com/views/Book1_17943560533170/Dashboard1'>View my dashboard on Tableau Public</a></noscript>
+    <object class='tableauViz' style='display:none;'>
+      <param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' />
+      <param name='embed_code_version' value='3' />
+      <param name='site_root' value='' />
+      <param name='name' value='Book1_17943560533170/Dashboard1' />
+      <param name='tabs' value='no' />
+      <param name='toolbar' value='yes' />
+      <param name='animate_transition' value='yes' />
+      <param name='display_static_image' value='yes' />
+      <param name='display_spinner' value='yes' />
+      <param name='display_overlay' value='yes' />
+      <param name='display_count' value='yes' />
+      <param name='language' value='en-US' />
+    </object>
   </div>
+  <script type='text/javascript'>
+    var divElement = document.getElementById('viz1');
+    var vizElement = divElement.getElementsByTagName('object')[0];
+    vizElement.style.width = '100%';
+    vizElement.style.height = '800px';
+    var scriptElement = document.createElement('script');
+    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
+    vizElement.parentNode.insertBefore(scriptElement, vizElement);
+  </script>
+</div>
 
-  <div class="hero">
-    <div class="badge">Season 2026–27</div>
-    <h1>Snowboarding</h1>
-    <p>Fresh powder, cold air, and the best days of winter.</p>
-  </div>
+<div class="box">
+  <h2>My Web App</h2>
+  <p>I also made a snow forecast app called SnowZone. <a href="app.html">Click here to try it!</a></p>
+  <p><a href="index.html">Go back to my main website</a></p>
+</div>
 
-  <div class="wrapper">
+<p class="center"><a href="#top">Back to top</a></p>
 
-    <div class="card" id="about">
-      <div class="two-col">
-        <div>
-          <h2>Why I Ride</h2>
-          <p>
-            Snowboarding is my favorite way to spend a winter day. Utah has some of the
-            best snow in the world, and there's nothing like catching first chair on a
-            powder morning. It's a sport where you're always learning: a new trick, a
-            new run, or just a cleaner carve.
-          </p>
-        </div>
-        <div>
-          <img class="hero-img" src="assets/img/wave-ride.jpg" alt="A bodyboarder riding a breaking wave while another rider waits in the water">
-          <p class="caption">When the snow melts, I trade the mountain for the ocean.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" id="steps">
-      <h2>Getting Started on a Snowboard</h2>
-      <ol>
-        <li>Get the right gear
-          <ul>
-            <li>A board sized to your height and weight</li>
-            <li>Boots that fit snug without pinching</li>
-            <li>Helmet, goggles, and waterproof gloves</li>
-          </ul>
-        </li>
-        <li>Figure out your stance
-          <ul>
-            <li>Regular: left foot forward</li>
-            <li>Goofy: right foot forward</li>
-          </ul>
-        </li>
-        <li>Learn on the bunny hill
-          <ul>
-            <li>Practice the falling leaf on your heel edge</li>
-            <li>Then try it on your toe edge</li>
-          </ul>
-        </li>
-        <li>Link your turns and head for the blue runs</li>
-      </ol>
-    </div>
-
-    <div class="card" id="video">
-      <h2>Watch</h2>
-      <div class="video-box">
-        <iframe src="https://www.youtube.com/embed/-p_Nu4AHM6Q"
-                title="Snowboarding video on YouTube"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen></iframe>
-      </div>
-    </div>
-
-    <div class="card" id="data">
-      <h2>My Tableau Dashboard</h2>
-      <p>An interactive dashboard I built in Tableau Public. Hover and click to explore.</p>
-      <div class="tableau-box">
-        <div class="tableauPlaceholder" id="viz1" style="position: relative">
-          <noscript>
-            <a href="https://public.tableau.com/views/Book1_17943560533170/Dashboard1">View the dashboard on Tableau Public</a>
-          </noscript>
-          <object class="tableauViz" style="display:none;">
-            <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F">
-            <param name="embed_code_version" value="3">
-            <param name="site_root" value="">
-            <param name="name" value="Book1_17943560533170/Dashboard1">
-            <param name="tabs" value="no">
-            <param name="toolbar" value="yes">
-            <param name="animate_transition" value="yes">
-            <param name="display_static_image" value="yes">
-            <param name="display_spinner" value="yes">
-            <param name="display_overlay" value="yes">
-            <param name="display_count" value="yes">
-            <param name="language" value="en-US">
-          </object>
-        </div>
-      </div>
-      <script>
-        var divElement = document.getElementById('viz1');
-        var vizElement = divElement.getElementsByTagName('object')[0];
-        if (divElement.offsetWidth > 800) {
-          vizElement.style.width = '100%';
-          vizElement.style.height = (divElement.offsetWidth * 0.75) + 'px';
-        } else {
-          vizElement.style.width = '100%';
-          vizElement.style.height = '900px';
-        }
-        var scriptElement = document.createElement('script');
-        scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
-        vizElement.parentNode.insertBefore(scriptElement, vizElement);
-      </script>
-    </div>
-
-    <div class="card app-callout" id="app">
-      <h2>Try My Web App</h2>
-      <p>I also built a single-page web app. Check it out:</p>
-      <a class="button" href="app.html">Open the App</a>
-      <a class="button" href="index.html">Back to My Main Site</a>
-    </div>
-
-    <p><a href="#top">Back to top</a></p>
-
-  </div>
-
-  <footer>
-    <p>&copy; 2026 Ethan &middot; <a href="index.html">Home</a> &middot; <a href="resume.html">Résumé</a> &middot; <a href="contact.html">Contact</a> &middot; <a href="app.html">SnowZone App</a></p>
-  </footer>
+<div class="footer">
+  <p>Made by Ethan Kim 2026</p>
+</div>
 
 </body>
 </html>
