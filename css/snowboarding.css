@@ -1,32 +1,18 @@
-/* my stylesheet for the snowboarding page */
-
 body {
   background-color: lightblue;
-  font-family: Verdana, Arial, sans-serif;
+  font-family: Verdana, sans-serif;
   color: #222222;
 }
 
-h2 {
-  color: darkblue;
-}
-
-.header {
-  position: relative;
+h1 {
   text-align: center;
-  padding: 10px;
-}
-
-.menu {
-  text-align: center;
-  padding: 10px;
 }
 
 .box {
   position: relative;
   background-color: white;
-  width: 80%;
-  margin: 20px auto;
-  padding: 15px;
+  margin: 10px;
+  padding: 10px;
 }
 
 img, iframe {
