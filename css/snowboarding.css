@@ -4,76 +4,33 @@ body {
   background-color: lightblue;
   font-family: Verdana, Arial, sans-serif;
   color: #222222;
-  margin: 0px;
-}
-
-h1 {
-  color: white;
-  font-size: 50px;
-  margin-bottom: 0px;
 }
 
 h2 {
   color: darkblue;
-  font-family: Georgia, serif;
 }
 
-a {
-  color: blue;
-}
-
-/* the top part */
 .header {
+  position: relative;
   background-color: darkblue;
   color: white;
   text-align: center;
-  padding: 20px;
-  position: relative;
-}
-
-/* little sign in the corner */
-.sticker {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  background-color: yellow;
-  color: black;
-  padding: 5px;
-  border: 2px solid black;
+  padding: 10px;
 }
 
 .menu {
-  background-color: white;
   text-align: center;
   padding: 10px;
-  border-bottom: 3px solid darkblue;
 }
 
 .box {
+  position: relative;
   background-color: white;
   width: 80%;
   margin: 20px auto;
   padding: 15px;
-  border: 3px solid darkblue;
 }
 
-img {
-  border: 3px solid black;
+img, iframe {
   max-width: 100%;
-  height: auto;
-}
-
-iframe {
-  max-width: 100%;
-}
-
-.center {
-  text-align: center;
-}
-
-.footer {
-  background-color: darkblue;
-  color: white;
-  text-align: center;
-  padding: 10px;
 }
