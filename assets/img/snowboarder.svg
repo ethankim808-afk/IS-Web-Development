@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-labelledby="t">
+  <title id="t">Snowboarder carving down a mountain slope</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3a5c"/>
+      <stop offset="1" stop-color="#8fc3e6"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#sky)"/>
+  <circle cx="480" cy="80" r="34" fill="#fff4c9"/>
+  <polygon points="0,300 140,120 260,260 360,90 520,280 600,200 600,400 0,400" fill="#d9e7f2"/>
+  <polygon points="140,120 175,165 150,160 125,175 110,158" fill="#ffffff"/>
+  <polygon points="360,90 400,140 372,132 345,150 330,128" fill="#ffffff"/>
+  <path d="M0 400 L0 330 Q300 250 600 330 L600 400 Z" fill="#ffffff"/>
+  <!-- snow spray -->
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="210" cy="300" r="6"/><circle cx="195" cy="290" r="4"/><circle cx="225" cy="285" r="5"/>
+    <circle cx="185" cy="305" r="3"/><circle cx="240" cy="298" r="3"/>
+  </g>
+  <!-- rider -->
+  <g transform="translate(300 260) rotate(-14)">
+    <rect x="-75" y="38" width="150" height="14" rx="7" fill="#e4572e"/>
+    <line x1="-25" y1="38" x2="-10" y2="5" stroke="#22313f" stroke-width="12" stroke-linecap="round"/>
+    <line x1="25" y1="38" x2="10" y2="5" stroke="#22313f" stroke-width="12" stroke-linecap="round"/>
+    <line x1="0" y1="5" x2="0" y2="-45" stroke="#17a2b8" stroke-width="22" stroke-linecap="round"/>
+    <line x1="0" y1="-35" x2="-45" y2="-20" stroke="#17a2b8" stroke-width="10" stroke-linecap="round"/>
+    <line x1="0" y1="-35" x2="45" y2="-50" stroke="#17a2b8" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="0" cy="-68" r="16" fill="#f2c9a0"/>
+    <path d="M-17 -70 A17 17 0 0 1 17 -70 Z" fill="#e4572e"/>
+    <rect x="-12" y="-72" width="24" height="7" rx="3" fill="#22313f"/>
+  </g>
+</svg>

@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnowZone | Utah Snow Forecast</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    /* ---------- Design tokens ---------- */
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --line: #e2e7ee;
+      --ink: #12202f;
+      --muted: #5d6b7b;
+      --navy: #0b1d30;
+      --navy-2: #13304d;
+      --blue: #0a66d1;
+      --snow: #3d8bfd;
+      --temp: #f0643c;
+      /* Rating scale */
+      --r-poor: #e5484d;
+      --r-poorfair: #f08c2e;
+      --r-fair: #e9b824;
+      --r-good: #34b35a;
+      --r-great: #12a39a;
+      --r-epic: #7a5cff;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    a { color: var(--blue); }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+    }
+    .topbar-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .logo {
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: .5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo span { color: #7cc4ff; }
+    .back-link {
+      color: #cfe3f7;
+      text-decoration: none;
+      font-size: .9rem;
+      border: 1px solid #2c4a68;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .back-link:hover, .back-link:focus { background: var(--navy-2); color: #fff; }
+
+    .tabs {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px 12px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab {
+      flex: none;
+      background: transparent;
+      color: #cfe3f7;
+      border: 1px solid #2c4a68;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: .92rem;
+      cursor: pointer;
+    }
+    .tab:hover { background: var(--navy-2); }
+    .tab[aria-pressed="true"] { background: #fff; color: var(--navy); border-color: #fff; font-weight: 700; }
+
+    /* ---------- Layout ---------- */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 22px 20px 40px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .grid-2 > .card { margin-bottom: 0; }
+    .note { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+    .error { color: #b42318; }
+    .loading { color: var(--muted); padding: 10px 0; }
+
+    /* ---------- Spot header ---------- */
+    .spot-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .spot-head h1 { margin: 0; font-size: 2rem; line-height: 1.1; }
+    .spot-sub { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+    .refresh {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: .88rem;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .refresh:hover { border-color: var(--blue); color: var(--blue); }
+    .refresh:disabled { opacity: .5; cursor: wait; }
+
+    /* ---------- Rating hero ---------- */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr 2fr;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    .rating-panel {
+      padding: 22px;
+      color: #fff;
+      background: var(--rc, var(--r-fair));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .rating-kicker { font-size: .75rem; letter-spacing: 1.4px; text-transform: uppercase; opacity: .9; }
+    .rating-word { font-size: 2.4rem; font-weight: 800; letter-spacing: 1px; line-height: 1.05; margin: 4px 0 6px; }
+    .rating-cond { font-size: 1.05rem; font-weight: 600; }
+    .segments { display: flex; gap: 3px; margin-top: 14px; }
+    .segments i { flex: 1; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+    .segments i.on { background: #fff; }
+    .rating-score { font-size: .85rem; margin-top: 6px; opacity: .95; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .stat {
+      padding: 20px 18px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .stat .k { font-size: .75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .stat .v { font-size: 1.9rem; font-weight: 800; margin: 2px 0; }
+    .stat .v small { font-size: .95rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
+    .stat .s { font-size: .85rem; color: var(--muted); }
+    .wind-arrow { display: inline-block; color: var(--blue); font-weight: 800; }
+
+    /* ---------- Forecast day strip ---------- */
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .day {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 0 0 10px;
+      font: inherit;
+      color: inherit;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform .12s, box-shadow .12s;
+    }
+    .day:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(18, 32, 47, .1); }
+    .day[aria-pressed="true"] { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy) inset; }
+    .day .bar { height: 7px; background: var(--rc); }
+    .day .dname { font-weight: 700; margin-top: 8px; }
+    .day .ddate { font-size: .78rem; color: var(--muted); }
+    .day .dico { font-size: 1.6rem; margin: 4px 0; }
+    .day .dsnow { font-size: 1.25rem; font-weight: 800; color: var(--snow); }
+    .day .dsnow small { font-size: .75rem; font-weight: 600; }
+    .day .dhilo { font-size: .85rem; }
+    .day .dwind { font-size: .78rem; color: var(--muted); }
+    .day .drate { font-size: .7rem; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--rc); margin-top: 4px; }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0 6px;
+    }
+    .chart-head h3 { margin: 0; font-size: 1rem; }
+    .legend { font-size: .8rem; color: var(--muted); display: flex; gap: 14px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+    .chart-wrap { position: relative; }
+    .chart-wrap svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--navy);
+      color: #fff;
+      font-size: .8rem;
+      padding: 6px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transform: translate(-50%, -110%);
+      opacity: 0;
+      transition: opacity .1s;
+    }
+
+    /* ---------- Conditions report ---------- */
+    .report-summary { font-size: 1.02rem; margin: 0 0 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip { background: #eef2f7; border-radius: 999px; padding: 4px 11px; font-size: .84rem; }
+    .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .tips li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: #f7f9fc; border-left: 3px solid var(--blue); border-radius: 6px; }
+
+    /* ---------- Cam + drive ---------- */
+    .cam-img { width: 100%; border-radius: 8px; display: block; aspect-ratio: 16 / 9; object-fit: cover; background: #dde4ec; }
+    .btn {
+      display: inline-block;
+      background: var(--blue);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font: inherit;
+      font-size: .9rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover, .btn:focus { background: #0852a8; color: #fff; }
+    .btn.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
+    .btn.ghost:hover { background: #eef5ff; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .drive-time { font-size: 2rem; font-weight: 800; }
+    .drive-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .traffic { display: flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #9aa6b2; display: inline-block; }
+    .dot.good { background: var(--r-good); }
+    .dot.warn { background: var(--r-poorfair); }
+    .dot.bad { background: var(--r-poor); }
+    .route-map { height: 230px; border-radius: 8px; margin-top: 12px; border: 1px solid var(--line); }
+    .map-pin { font-size: 26px; line-height: 34px; text-align: center; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      padding: 10px 20px 30px;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat { border-top: 1px solid var(--line); }
+      .stat:nth-child(odd) { border-left: 0; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .spot-head h1 { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo">❄️ Snow<span>Zone</span></div>
+      <a class="back-link" href="snowboarding.html">← Back to Snowboarding</a>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Choose a resort"></nav>
+  </header>
+
+  <main>
+    <div class="spot-head">
+      <div>
+        <h1 id="resort-name">Loading…</h1>
+        <div class="spot-sub" id="spot-sub">Mid-mountain forecast</div>
+      </div>
+      <button class="refresh" id="refresh" type="button">↻ Refresh</button>
+    </div>
+
+    <section class="card hero" id="hero" aria-live="polite">
+      <div class="rating-panel"><div class="loading" style="color:#fff">Checking the snow…</div></div>
+      <div class="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2>7-day forecast</h2>
+      <div class="days" id="days"><div class="loading">Loading forecast…</div></div>
+      <div class="chart-head">
+        <h3 id="chart-title">Hourly</h3>
+        <div class="legend"><span><i style="background:var(--snow)"></i>Snowfall (in)</span><span><i style="background:var(--temp)"></i>Temperature (°F)</span></div>
+      </div>
+      <div class="chart-wrap" id="chart"><div class="tooltip" id="tooltip"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Conditions report</h2>
+      <div id="report"><div class="loading">Reading the snow…</div></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Base cam</h2>
+        <div id="cam"></div>
+      </section>
+      <section class="card">
+        <h2>Drive time</h2>
+        <div id="drive"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Forecast data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
+    routing by <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> ·
+    maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a><br>
+    SnowZone by Ethan · <a href="snowboarding.html">Snowboarding</a> · <a href="index.html">Home</a> · <a href="resume.html">Résumé</a> · <a href="contact.html">Contact</a>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+  // ======================================================================
+  // SnowZone (single-file edition). Weather and snow-condition logic runs
+  // in the browser using Open-Meteo, so no server or API key is needed.
+  // ======================================================================
+  const REFRESH_MS = 10 * 60 * 1000;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTime = d => new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const r1 = v => Math.round(v * 10) / 10;
+  const sum = a => a.reduce((s, v) => s + (v || 0), 0);
+  const maxOf = a => a.reduce((m, v) => (v != null && v > m ? v : m), -Infinity);
+  const minOf = a => a.reduce((m, v) => (v != null && v < m ? v : m), Infinity);
+  const avg = a => { const v = a.filter(x => x != null); return v.length ? sum(v) / v.length : null; };
+  const degF = v => `${Math.round(v)}°F`;
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const compass = d => COMPASS[Math.round((((d % 360) + 360) % 360) / 45) % 8];
+  const ago = h => (h < 1 ? 'right now' : h < 24 ? `${h} hr ago` : `${Math.round(h / 24)} day${Math.round(h / 24) === 1 ? '' : 's'} ago`);
+
+  // ---------- Resorts ----------
+  const RESORTS = {
+    sundance: { name: 'Sundance Mountain Resort', short: 'Sundance', base: { lat: 40.3934, lon: -111.5878, elevFt: 6100 }, summitFt: 8250,
+      maps: 'Sundance Mountain Resort, Sundance, UT', cam: { name: 'Sundance Base', url: 'https://www.skiutah.com/files/blob/webcam/1175860327' },
+      via: { lat: 40.3537, lon: -111.5808, name: 'Provo Canyon', note: 'the Alpine Loop is closed in winter' } },
+    brighton: { name: 'Brighton Resort', short: 'Brighton', base: { lat: 40.598, lon: -111.5832, elevFt: 8755 }, summitFt: 10500,
+      maps: 'Brighton Resort, Brighton, UT', cam: { name: "Molly Green's (Majestic lift line)", url: 'https://i.ytimg.com/vi/uZ24vqOWEkQ/maxresdefault_live.jpg' },
+      via: { lat: 40.6198, lon: -111.788, name: 'Big Cottonwood Canyon', note: 'Guardsman Pass is closed in winter' } },
+    solitude: { name: 'Solitude Mountain Resort', short: 'Solitude', base: { lat: 40.6199, lon: -111.5919, elevFt: 7994 }, summitFt: 10488,
+      maps: 'Solitude Mountain Resort, Solitude, UT', cam: { name: 'Moonbeam Lift Line', url: 'https://www.skiutah.com/files/blob/webcam/1799570525' },
+      via: { lat: 40.6198, lon: -111.788, name: 'Big Cottonwood Canyon', note: 'Guardsman Pass is closed in winter' } },
+    alta: { name: 'Alta Ski Area', short: 'Alta', base: { lat: 40.5884, lon: -111.6386, elevFt: 8530 }, summitFt: 10550,
+      maps: 'Alta Ski Area, Alta, UT', cam: { name: 'Albion Basin', url: 'https://www.skiutah.com/files/blob/webcam/1229833423' },
+      via: { lat: 40.5717, lon: -111.797, name: 'Little Cottonwood Canyon', note: 'the only road to the resort' } },
+    snowbird: { name: 'Snowbird', short: 'Snowbird', base: { lat: 40.581, lon: -111.6566, elevFt: 7760 }, summitFt: 11000,
+      maps: 'Snowbird, UT', cam: { name: 'Tram Maze', url: 'https://www.skiutah.com/files/blob/webcam/894457031' },
+      via: { lat: 40.5717, lon: -111.797, name: 'Little Cottonwood Canyon', note: 'the only road to the resort' } },
+  };
+  const TZ = 'America/Denver';
+  let RESORT_ID = null, RESORT = null;
+  let forecast = null;      // raw Open-Meteo response
+  let selectedDay = null;   // 'YYYY-MM-DD'
+  let todayKey = null;
+  let lastLocation = null, lastRefresh = 0, snowingNow = false;
+
+  // ---------- Rating scale ----------
+  function rating(score) {
+    if (score >= 10) return { word: 'Epic', color: 'var(--r-epic)' };
+    if (score >= 8) return { word: 'Great', color: 'var(--r-great)' };
+    if (score >= 7) return { word: 'Good', color: 'var(--r-good)' };
+    if (score >= 5) return { word: 'Fair', color: 'var(--r-fair)' };
+    if (score >= 3) return { word: 'Poor-Fair', color: 'var(--r-poorfair)' };
+    return { word: 'Poor', color: 'var(--r-poor)' };
+  }
+
+  // ---------- Weather codes ----------
+  function describe(code, isDay = 1) {
+    if (code === 0) return isDay ? ['☀️', 'Sunny'] : ['🌙', 'Clear'];
+    if (code === 1) return isDay ? ['🌤️', 'Mostly sunny'] : ['🌙', 'Mostly clear'];
+    if (code === 2) return ['⛅', 'Partly cloudy'];
+    if (code === 3) return ['☁️', 'Cloudy'];
+    if (code === 45 || code === 48) return ['🌫️', 'Foggy'];
+    if (code >= 51 && code <= 55) return ['🌦️', 'Drizzle'];
+    if ([56, 57, 66, 67].includes(code)) return ['🧊', 'Freezing rain'];
+    if (code >= 61 && code <= 65) return ['🌧️', code === 65 ? 'Heavy rain' : 'Rain'];
+    if (code === 71) return ['🌨️', 'Light snow'];
+    if (code === 73) return ['🌨️', 'Snowing'];
+    if (code === 75) return ['❄️', 'Heavy snow'];
+    if (code === 77) return ['🌨️', 'Flurries'];
+    if (code >= 80 && code <= 82) return ['🌦️', 'Rain showers'];
+    if (code === 85) return ['🌨️', 'Snow showers'];
+    if (code === 86) return ['❄️', 'Heavy snow showers'];
+    if (code >= 95) return ['⛈️', 'Thunderstorms'];
+    return ['🌡️', 'Unknown'];
+  }
+  const SNOW_CODES = [71, 73, 75, 77, 85, 86];
+
+  // ---------- Data ----------
+  const midElevFt = r => Math.round((r.base.elevFt + r.summitFt) / 2);
+
+  async function fetchForecast(r) {
+    const elevM = Math.round(midElevFt(r) * 0.3048);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${r.base.lat}&longitude=${r.base.lon}&elevation=${elevM}`
+      + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,cloud_cover,is_day'
+      + '&hourly=temperature_2m,relative_humidity_2m,snowfall,rain,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,is_day,weather_code'
+      + '&daily=weather_code,snowfall_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'
+      + `&past_days=7&forecast_days=7&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=${encodeURIComponent(TZ)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} from Open-Meteo`);
+    return res.json();
+  }
+
+  // ---------- Snow-conditions analysis (ported from SnowZone's api/conditions.js) ----------
+  function prevailingDir(rows) {
+    let u = 0, v = 0;
+    for (const x of rows) {
+      if (x.dir == null || !x.wind) continue;
+      const a = x.dir * Math.PI / 180;
+      u += x.wind * Math.sin(a); v += x.wind * Math.cos(a);
+    }
+    return u === 0 && v === 0 ? null : ((Math.atan2(u, v) * 180 / Math.PI) + 360) % 360;
+  }
+
+  function analyze(d) {
+    const h = d.hourly;
+    const H = h.time.map((t, i) => ({
+      t, temp: h.temperature_2m[i], rh: h.relative_humidity_2m[i], snow: h.snowfall[i] || 0, rain: h.rain[i] || 0,
+      wind: h.wind_speed_10m[i] || 0, gust: h.wind_gusts_10m[i] || 0, dir: h.wind_direction_10m[i], cloud: h.cloud_cover[i], day: !!h.is_day[i],
+    }));
+    let now = h.time.indexOf(d.current.time.slice(0, 13) + ':00');
+    if (now < 0) now = Math.min(H.length - 1, 7 * 24);
+    const past = H.slice(0, now + 1), future = H.slice(now + 1);
+    const last = n => past.slice(-n);
+    const c = {
+      temp: d.current.temperature_2m, rh: d.current.relative_humidity_2m, wind: d.current.wind_speed_10m,
+      gust: d.current.wind_gusts_10m, dir: d.current.wind_direction_10m, cloud: d.current.cloud_cover, code: d.current.weather_code,
+    };
+
+    const snow24 = sum(last(24).map(x => x.snow)), snow48 = sum(last(48).map(x => x.snow)), snow72 = sum(last(72).map(x => x.snow));
+
+    let lastSnow = -1;
+    for (let i = past.length - 1; i >= 0; i--) if (past[i].snow >= 0.05) { lastSnow = i; break; }
+    const hoursSinceSnow = lastSnow < 0 ? null : past.length - 1 - lastSnow;
+    let lastSig = -1;
+    for (let i = past.length - 1; i >= 23 && lastSig < 0; i--) if (sum(past.slice(i - 23, i + 1).map(x => x.snow)) >= 1) lastSig = i;
+    const hoursSinceSig = lastSig < 0 ? null : past.length - 1 - lastSig;
+
+    const since = lastSnow < 0 ? past : past.slice(lastSnow + 1);
+    const hoursAbove32 = since.filter(x => x.temp > 32.5).length;
+    const rainSince = sum(since.map(x => x.rain));
+    const maxSince = maxOf(since.map(x => x.temp));
+    const thawed = hoursAbove32 >= 3 || rainSince >= 0.05;
+    const raining = sum(last(3).map(x => x.rain)) >= 0.02 && c.temp > 33;
+
+    const fell = last(72).filter(x => x.snow > 0);
+    const fellTotal = sum(fell.map(x => x.snow));
+    let density = null;
+    if (fellTotal >= 0.5) {
+      const t = sum(fell.map(x => x.snow * x.temp)) / fellTotal;
+      const rh = sum(fell.map(x => x.snow * (x.rh ?? 80))) / fellTotal;
+      density = t <= 16 ? 'light' : (t >= 29 || (rh >= 92 && t >= 25)) ? 'heavy' : 'medium';
+    }
+    const DENSITY = { light: 'light, dry', medium: 'medium-weight', heavy: 'heavy, wet' };
+
+    const w48 = last(48);
+    const windyHours = w48.filter(x => x.wind >= 18).length;
+    const maxGust48 = maxOf(w48.map(x => x.gust));
+    const prevailing = prevailingDir(w48);
+    const windAffected = snow72 >= 2 && windyHours >= 4;
+    const lee = prevailing == null ? null : compass(prevailing + 180);
+
+    const today = d.current.time.slice(0, 10);
+    const rest = future.filter(x => x.t.startsWith(today));
+    const highToday = maxOf([c.temp, ...rest.map(x => x.temp)]);
+    const dayCloud = avg(rest.filter(x => x.day).map(x => x.cloud));
+    const sunnyToday = dayCloud != null && dayCloud < 45;
+    const next24Snow = sum(future.slice(0, 24).map(x => x.snow));
+    const lowTonight = minOf(future.slice(0, 18).map(x => x.temp));
+
+    let key;
+    if (raining) key = 'wet';
+    else if (c.temp >= 40 || (c.temp >= 36 && last(6).filter(x => x.temp > 32.5).length >= 4)) key = 'slush';
+    else if (snow48 >= 6 && !thawed) key = windAffected ? 'windpowder' : 'powder';
+    else if (snow48 >= 2 && !thawed) key = windAffected ? 'wind' : 'fresh';
+    else if (thawed && c.temp <= 31) key = rainSince >= 0.05 ? 'icy' : (sunnyToday && highToday >= 34 ? 'corn' : 'crust');
+    else if (thawed) key = 'soft';
+    else if (hoursSinceSig == null) key = 'hardpack';
+    else key = 'packed';
+
+    const TYPES = {
+      powder:     { emoji: '🏂', label: 'Powder day', score: density === 'light' ? 10 : density === 'heavy' ? 8 : 9 },
+      windpowder: { emoji: '🌬️', label: 'Wind-buffed powder', score: 7 },
+      fresh:      { emoji: '❄️', label: 'Fresh snow', score: 8 },
+      wind:       { emoji: '🌬️', label: 'Wind-affected snow', score: 6 },
+      packed:     { emoji: '⛷️', label: 'Packed powder', score: hoursSinceSig > 72 ? 6 : 7 },
+      hardpack:   { emoji: '🧱', label: 'Firm hardpack', score: 4 },
+      corn:       { emoji: '🌽', label: 'Spring corn cycle', score: 6 },
+      crust:      { emoji: '🧊', label: 'Firm, refrozen snow', score: 3 },
+      icy:        { emoji: '🧊', label: 'Icy rain crust', score: 2 },
+      soft:       { emoji: '💧', label: 'Soft, softening snow', score: 5 },
+      slush:      { emoji: '💦', label: 'Slushy snow', score: 4 },
+      wet:        { emoji: '🌧️', label: 'Wet and rainy', score: 2 },
+    };
+    const type = TYPES[key];
+    let score = type.score;
+    if (next24Snow >= 6 && score < 9) score += 1;
+    score = Math.max(1, Math.min(10, score));
+
+    const newSnowWhy = `${r1(snow48)}" of ${density ? DENSITY[density] + ' ' : ''}snow in the last 48 hours`;
+    const lines = [];
+    switch (key) {
+      case 'powder': lines.push(`${newSnowWhy} and it has stayed cold since, so expect deep, untracked powder off the groomers.`); break;
+      case 'windpowder': lines.push(`${newSnowWhy}, but strong winds have been moving it around: deep drifts in sheltered spots and scoured, firmer snow on exposed ridges.`); break;
+      case 'fresh': lines.push(`${newSnowWhy} on top of a packed base. Groomers will feel soft and carvy, with a few inches of fresh snow at the edges.`); break;
+      case 'wind': lines.push(`${newSnowWhy}, but wind has pressed and drifted it. Expect a mix of wind-packed, chalky snow and softer pockets.`); break;
+      case 'packed': lines.push(`The last real snowfall was ${ago(hoursSinceSig)} and it hasn't thawed since, so runs are packed powder: smooth and grippy on groomers, tracked out elsewhere.`); break;
+      case 'hardpack': lines.push('No real snowfall in over a week, so most runs are firm, hard-packed snow. Groomers ride best; ungroomed runs will be bumpy and firm.'); break;
+      case 'corn': lines.push('The snow has been melting by day and refreezing at night. It\'s firm and scratchy this morning and should turn into soft, smooth "corn" once the sun warms it.'); break;
+      case 'crust': lines.push(`Temperatures got above freezing (up to ${degF(maxSince)}) since the last snow and then dropped again, so the surface has refrozen into a firm, crusty layer.`); break;
+      case 'icy': lines.push('Rain fell on the snow and then froze, leaving an icy crust. Edges will chatter; freshly groomed runs are the best bet.'); break;
+      case 'soft': lines.push(`It's above freezing (${degF(c.temp)}), so the snow is soft and getting heavier through the day.`); break;
+      case 'slush': lines.push(`It's warm (${degF(c.temp)}) and the snow is turning to slush: slow, sticky and heavy, especially lower on the mountain.`); break;
+      case 'wet': lines.push(`It's raining at ${degF(c.temp)}, so the snow is wet and heavy. Expect it to freeze into a hard crust if it gets cold tonight.`); break;
+    }
+    if (windAffected && lee && !['windpowder', 'wind'].includes(key)) lines.push(`Wind from the ${compass(prevailing)} has drifted new snow onto ${lee}-facing slopes.`);
+    else if (['windpowder', 'wind'].includes(key) && lee) lines.push(`Winds out of the ${compass(prevailing)} (gusts to ${Math.round(maxGust48)} mph) have loaded ${lee}-facing slopes with the deepest snow.`);
+    if (raining || key === 'wet') { /* covered above */ }
+    else if (highToday >= 33 && sunnyToday && !['slush', 'soft', 'corn'].includes(key)) lines.push(`Sunny with a high of ${degF(highToday)}, so sun-facing slopes will soften this afternoon and refreeze tonight.`);
+    else if (highToday < 28) lines.push(`It stays cold today (high ${degF(highToday)}), so the snow should hold up all day.`);
+    if (lowTonight <= 28 && ['soft', 'slush', 'corn', 'wet'].includes(key)) lines.push(`Tonight drops to about ${degF(lowTonight)}, so tomorrow morning will start firm.`);
+    if (next24Snow >= 1) lines.push(`Another ${r1(next24Snow)}" is forecast in the next 24 hours.`);
+
+    const factors = [
+      `🌡️ ${degF(c.temp)} now`,
+      `💧 ${Math.round(c.rh)}% humidity`,
+      `💨 ${c.dir != null ? compass(c.dir) + ' ' : ''}${Math.round(c.wind)} mph${c.gust > c.wind + 5 ? `, gusts ${Math.round(c.gust)}` : ''}`,
+      `❄️ ${hoursSinceSnow == null ? 'No snow in 7 days' : `Last snow ${ago(hoursSinceSnow)}`}`,
+      `🔁 ${thawed ? `Thawed since (${hoursAbove32} hr above 32°)` : 'No thaw since it snowed'}`,
+    ];
+    if (density) factors.push(`🪶 ${DENSITY[density][0].toUpperCase()}${DENSITY[density].slice(1)} snow`);
+
+    const WHERE = {
+      powder: 'Get there early: trees and north-facing runs keep the good snow longest.',
+      windpowder: `Look for sheltered trees${lee ? ` and ${lee}-facing slopes` : ''}; skip the wind-scoured ridges.`,
+      fresh: 'Groomers are soft and fast; the run edges have the freshest snow.',
+      wind: `Deeper drifts on ${lee || 'sheltered'}-facing slopes; ridgelines will be firm and chalky.`,
+      packed: 'Groomers are in great shape; shaded north-facing runs hold softer snow.',
+      hardpack: 'Stick to freshly groomed runs and keep your edges sharp.',
+      corn: 'Wait for the sun: east faces soften by late morning, south and west in the early afternoon.',
+      crust: 'Stay on freshly groomed runs until the sun softens things, and keep your edges sharp.',
+      icy: 'Groomed runs only; sharp edges and a little extra speed control on the steeps.',
+      soft: 'Best snow is up high and on shaded runs; ride early before it turns heavy.',
+      slush: 'Ride early and stay up high; warm-temperature wax keeps you from sticking.',
+      wet: 'Waterproof layers and gloves today; upper lifts may have better snow.',
+    };
+    const tips = [{ icon: '📍', text: WHERE[key] }];
+    if (c.gust >= 40) tips.push({ icon: '🚡', text: `Gusts up to ${Math.round(c.gust)} mph: expect wind holds on exposed upper lifts.` });
+    else if (c.gust >= 30) tips.push({ icon: '🚡', text: `Gusty up top (${Math.round(c.gust)} mph): upper lifts may slow down or pause.` });
+    if (snow48 >= 12 || (snow48 >= 8 && windAffected)) tips.push({ icon: '⚠️', text: 'Lots of new, wind-loaded snow: stay in bounds and check the avalanche forecast before any backcountry.' });
+    const flat = [45, 48, 71, 73, 75, 77, 85, 86].includes(c.code) || c.cloud >= 80;
+    tips.push(flat ? { icon: '🥽', text: 'Flat light: a low-light (yellow or rose) goggle lens helps you see the bumps.' }
+      : sunnyToday ? { icon: '😎', text: 'Bright sun on snow: dark or mirrored lens and sunscreen.' }
+      : { icon: '🥽', text: 'Mixed light: an all-round goggle lens works today.' });
+    if (c.temp <= 10) tips.push({ icon: '🧣', text: `Bitter cold (${degF(c.temp)}): cover exposed skin; cold-temperature wax glides better.` });
+
+    return { key, ...type, score, summary: lines.join(' '), factors, tips: tips.slice(0, 4), snow24, next24Snow };
+  }
+
+  // Simple outlook rating for future days: fresh snow helps, warmth and strong wind hurt.
+  function dayScore(snowToday, snowPrev, hi, gust, prevScore) {
+    const fresh = snowToday + snowPrev * 0.7;
+    let s;
+    if (fresh >= 10) s = 10;
+    else if (fresh >= 6) s = 9;
+    else if (fresh >= 3) s = 8;
+    else if (fresh >= 1) s = 7;
+    else s = Math.min(7, Math.max(4, prevScore - 1));
+    if (hi >= 40) s -= 2; else if (hi >= 34) s -= 1;
+    if (gust >= 45) s -= 2; else if (gust >= 35) s -= 1;
+    return Math.max(1, Math.min(10, s));
+  }
+
+  // ---------- Rendering ----------
+  function renderHero(cond) {
+    const c = forecast.current;
+    const rt = rating(cond.score);
+    const [icon, sky] = describe(c.weather_code, c.is_day);
+    const hero = $('hero');
+    hero.querySelector('.rating-panel').outerHTML = `
+      <div class="rating-panel" style="--rc:${rt.color}">
+        <div class="rating-kicker">Snow conditions right now</div>
+        <div class="rating-word">${rt.word.toUpperCase()}</div>
+        <div class="rating-cond">${cond.emoji} ${esc(cond.label)}</div>
+        <div class="segments" role="img" aria-label="Snow quality ${cond.score} out of 10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < cond.score ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="rating-score">Snow quality ${cond.score}/10</div>
+      </div>`;
+    const arrow = c.wind_direction_10m != null ? `<span class="wind-arrow" style="transform:rotate(${Math.round(c.wind_direction_10m)}deg)" aria-hidden="true">↓</span> ` : '';
+    hero.querySelector('.stats').innerHTML = `
+      <div class="stat"><div class="k">Sky</div><div class="v">${icon}</div><div class="s">${sky}</div></div>
+      <div class="stat"><div class="k">Last 24 hrs</div><div class="v">${r1(cond.snow24)}<small>in</small></div><div class="s">Next 24: ${r1(cond.next24Snow)}"</div></div>
+      <div class="stat"><div class="k">Temperature</div><div class="v">${Math.round(c.temperature_2m)}<small>°F</small></div><div class="s">Feels ${Math.round(c.apparent_temperature)}°</div></div>
+      <div class="stat"><div class="k">Wind</div><div class="v">${arrow}${Math.round(c.wind_speed_10m)}<small>mph</small></div><div class="s">${c.wind_direction_10m != null ? compass(c.wind_direction_10m) : ''} · gusts ${Math.round(c.wind_gusts_10m)}</div></div>`;
+  }
+
+  function renderDays(cond) {
+    const d = forecast.daily;
+    const start = d.time.indexOf(todayKey);
+    let prev = cond.score;
+    const tiles = [];
+    for (let i = start; i < d.time.length && tiles.length < 7; i++) {
+      const date = d.time[i];
+      const snow = d.snowfall_sum[i] || 0;
+      const score = i === start ? cond.score : dayScore(snow, d.snowfall_sum[i - 1] || 0, d.temperature_2m_max[i], d.wind_gusts_10m_max[i], prev);
+      prev = score;
+      const rt = rating(score);
+      const dt = new Date(date + 'T12:00');
+      const name = i === start ? 'Today' : dt.toLocaleDateString([], { weekday: 'short' });
+      const [ico, text] = describe(d.weather_code[i]);
+      tiles.push(`<button class="day" type="button" data-date="${date}" aria-pressed="${date === selectedDay}" style="--rc:${rt.color}" aria-label="${name}: ${text}, ${r1(snow)} inches of snow, rated ${rt.word}">
+        <div class="bar"></div>
+        <div class="dname">${name}</div>
+        <div class="ddate">${dt.toLocaleDateString([], { month: 'short', day: 'numeric' })}</div>
+        <div class="dico" title="${text}">${ico}</div>
+        <div class="dsnow">${r1(snow)}<small>"</small></div>
+        <div class="dhilo">${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</div>
+        <div class="dwind">💨 ${compass(d.wind_direction_10m_dominant[i])} ${Math.round(d.wind_speed_10m_max[i])} mph</div>
+        <div class="drate">${rt.word}</div>
+      </button>`);
+    }
+    $('days').innerHTML = tiles.join('');
+  }
+
+  function renderChart() {
+    const h = forecast.hourly;
+    const idx = h.time.map((t, i) => (t.startsWith(selectedDay) ? i : -1)).filter(i => i >= 0);
+    const rows = idx.map(i => ({ t: h.time[i], snow: h.snowfall[i] || 0, temp: h.temperature_2m[i], code: h.weather_code[i] }));
+    const dt = new Date(selectedDay + 'T12:00');
+    $('chart-title').textContent = `Hourly · ${selectedDay === todayKey ? 'Today' : dt.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}`;
+    const wrap = $('chart');
+    wrap.querySelector('svg')?.remove();
+    if (!rows.length) return;
+
+    const W = 760, H = 230, L = 40, R = 40, T = 16, B = 30;
+    const cw = (W - L - R) / rows.length;
+    const snowMax = Math.max(0.5, Math.ceil(maxOf(rows.map(r => r.snow)) * 2) / 2);
+    const tMin = Math.floor(minOf(rows.map(r => r.temp)) / 5) * 5 - 5, tMax = Math.ceil(maxOf(rows.map(r => r.temp)) / 5) * 5 + 5;
+    const ys = v => T + (H - T - B) * (1 - v / snowMax);
+    const yt = v => T + (H - T - B) * (1 - (v - tMin) / (tMax - tMin));
+    const x = i => L + cw * i + cw / 2;
+
+    let g = '';
+    for (let k = 0; k <= 4; k++) {
+      const y = T + (H - T - B) * k / 4;
+      g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#e8edf3"/>`;
+      g += `<text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#3d8bfd">${r1(snowMax * (1 - k / 4))}"</text>`;
+      g += `<text x="${W - R + 6}" y="${y + 4}" font-size="11" fill="#f0643c">${Math.round(tMax - (tMax - tMin) * k / 4)}°</text>`;
+    }
+    // Freezing line
+    if (32 > tMin && 32 < tMax) g += `<line x1="${L}" x2="${W - R}" y1="${yt(32)}" y2="${yt(32)}" stroke="#f0643c" stroke-dasharray="4 4" opacity=".45"/><text x="${W - R - 4}" y="${yt(32) - 4}" text-anchor="end" font-size="10" fill="#f0643c" opacity=".8">32°</text>`;
+    // Current hour marker
+    const nowKey = forecast.current.time.slice(0, 13) + ':00';
+    const nowI = rows.findIndex(r => r.t === nowKey);
+    if (nowI >= 0) g += `<rect x="${L + cw * nowI}" y="${T}" width="${cw}" height="${H - T - B}" fill="#0b1d30" opacity=".06"/><text x="${x(nowI)}" y="${T - 4}" text-anchor="middle" font-size="10" fill="#5d6b7b">NOW</text>`;
+    // Snow bars
+    rows.forEach((r, i) => {
+      if (r.snow > 0) g += `<rect x="${L + cw * i + 2}" y="${ys(r.snow)}" width="${cw - 4}" height="${H - B - ys(r.snow)}" rx="2" fill="#3d8bfd"/>`;
+    });
+    // Temperature line
+    g += `<polyline fill="none" stroke="#f0643c" stroke-width="2.5" stroke-linejoin="round" points="${rows.map((r, i) => `${x(i)},${yt(r.temp)}`).join(' ')}"/>`;
+    // X labels
+    rows.forEach((r, i) => {
+      const hr = Number(r.t.slice(11, 13));
+      if (hr % 3 === 0) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5d6b7b">${hr === 0 ? '12a' : hr < 12 ? hr + 'a' : hr === 12 ? '12p' : (hr - 12) + 'p'}</text>`;
+    });
+    g += `<line id="hover-line" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#0b1d30" opacity="0"/>`;
+    g += `<circle id="hover-dot" r="4.5" fill="#fff" stroke="#f0643c" stroke-width="2.5" opacity="0"/>`;
+
+    wrap.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly snowfall and temperature chart">${g}</svg>`);
+    const svg = wrap.querySelector('svg'), tip = $('tooltip');
+    const line = svg.querySelector('#hover-line'), dot = svg.querySelector('#hover-dot');
+    const show = e => {
+      const box = svg.getBoundingClientRect();
+      const sx = (e.clientX - box.left) * (W / box.width);
+      const i = Math.max(0, Math.min(rows.length - 1, Math.floor((sx - L) / cw)));
+      const r = rows[i];
+      line.setAttribute('x1', x(i)); line.setAttribute('x2', x(i)); line.setAttribute('opacity', '.3');
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', yt(r.temp)); dot.setAttribute('opacity', '1');
+      const hr = Number(r.t.slice(11, 13));
+      const label = hr === 0 ? '12 AM' : hr < 12 ? `${hr} AM` : hr === 12 ? '12 PM' : `${hr - 12} PM`;
+      tip.innerHTML = `<b>${label}</b> · ${describe(r.code, hr >= 7 && hr < 18)[0]} · ${Math.round(r.temp)}°F · ${r1(r.snow)}" snow`;
+      tip.style.left = `${x(i) / W * box.width}px`;
+      tip.style.top = `${yt(r.temp) / H * box.height}px`;
+      tip.style.opacity = '1';
+    };
+    const hide = () => { tip.style.opacity = '0'; line.setAttribute('opacity', '0'); dot.setAttribute('opacity', '0'); };
+    svg.addEventListener('pointermove', show);
+    svg.addEventListener('pointerdown', show);
+    svg.addEventListener('pointerleave', hide);
+  }
+
+  function renderReport(cond) {
+    $('report').innerHTML = `
+      <p class="report-summary">${esc(cond.summary)}</p>
+      <div class="chips">${cond.factors.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>
+      <ul class="tips">${cond.tips.map(t => `<li><span aria-hidden="true">${t.icon}</span><span>${esc(t.text)}</span></li>`).join('')}</ul>
+      <p class="note">Worked out from the last 7 days of hourly mid-mountain weather · ${fmtTime(new Date())}</p>`;
+  }
+
+  function renderCam() {
+    const cam = RESORT.cam;
+    const box = $('cam');
+    box.innerHTML = `<img class="cam-img" alt="${esc(cam.name)} webcam at ${esc(RESORT.short)}" src="${cam.url}?t=${Math.floor(Date.now() / 60000)}">
+      <p class="note">📷 ${esc(cam.name)}</p>`;
+    box.querySelector('img').onerror = function () {
+      this.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: 'The webcam is offline right now. Try again later.' }));
+    };
+  }
+
+  // ---------- Drive time (ported from SnowZone) ----------
+  const TRAFFIC = {
+    light: { dot: 'good', label: 'Light traffic', factor: 1 },
+    moderate: { dot: 'warn', label: 'Moderate traffic', factor: 1.2 },
+    heavy: { dot: 'bad', label: 'Heavy traffic', factor: 1.45 },
+  };
+  const OSRM_CALIBRATION = 0.82;
+
+  function typicalTraffic() {
+    const local = new Date(new Date().toLocaleString('en-US', { timeZone: TZ }));
+    const month = local.getMonth(), day = local.getDay(), hour = local.getHours() + local.getMinutes() / 60;
+    const skiSeason = month >= 11 || month <= 3;
+    const weekend = day === 0 || day === 6;
+    let level = 'light';
+    if (skiSeason) {
+      if (weekend && hour >= 7 && hour < 11) level = 'heavy';
+      else if ((weekend && hour >= 11 && hour < 13) || (!weekend && hour >= 7 && hour < 9.5)) level = 'moderate';
+    }
+    const reasons = [skiSeason ? `typical ${weekend ? 'weekend' : 'weekday'} traffic at this hour` : 'off-season traffic'];
+    if (snowingNow) { level = level === 'light' ? 'moderate' : 'heavy'; reasons.push('snow on the roads'); }
+    return { level, why: `Estimate based on ${reasons.join(' + ')}` };
+  }
+
+  function gmapsUrl(origin) {
+    return 'https://www.google.com/maps/dir/?api=1'
+      + (origin ? `&origin=${origin.lat},${origin.lon}` : '')
+      + `&destination=${encodeURIComponent(RESORT.maps)}&travelmode=driving`;
+  }
+
+  function driveIdle() {
+    $('drive').innerHTML = `
+      <p class="note" style="margin-top:0">See how long it takes to get to ${esc(RESORT.short)} from where you are.</p>
+      <div class="actions">
+        <button id="locate" class="btn" type="button">📍 Use my location</button>
+        <a class="btn ghost" href="${gmapsUrl(null)}" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>`;
+    $('locate').onclick = locate;
+  }
+
+  function driveError(msg) {
+    $('drive').innerHTML = `<p class="error">${esc(msg)}</p>
+      <div class="actions">
+        <button id="locate" class="btn" type="button">Try again</button>
+        <a class="btn ghost" href="${gmapsUrl(null)}" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>`;
+    $('locate').onclick = locate;
+  }
+
+  function locate() {
+    if (!navigator.geolocation) return driveError('Your browser does not support location.');
+    const btn = $('locate');
+    if (btn) { btn.disabled = true; btn.textContent = 'Finding you…'; }
+    navigator.geolocation.getCurrentPosition(
+      p => { lastLocation = { lat: p.coords.latitude, lon: p.coords.longitude }; loadDrive(); },
+      err => driveError(err.code === 1 ? 'Location is blocked. Allow location for this site to see your drive time.' : 'Could not find your location.'),
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 },
+    );
+  }
+
+  function kmBetween(lat1, lon1, lat2, lon2) {
+    const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(a));
+  }
+
+  async function loadDrive() {
+    if (!lastLocation) return;
+    const { lat, lon } = lastLocation;
+    const b = RESORT.base, v = RESORT.via;
+    const via = v && kmBetween(lat, lon, b.lat, b.lon) > kmBetween(v.lat, v.lon, b.lat, b.lon) ? v : null;
+    const stops = [[lon, lat], ...(via ? [[via.lon, via.lat]] : []), [b.lon, b.lat]].map(p => p.join(',')).join(';');
+    const id = RESORT_ID;
+    $('drive').innerHTML = '<div class="loading">Mapping the drive…</div>';
+    try {
+      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${stops}?overview=full&geometries=geojson`);
+      const route = await res.json();
+      if (id !== RESORT_ID) return;
+      if (route.code !== 'Ok' || !route.routes?.length) throw new Error('No route found');
+      const traffic = typicalTraffic();
+      const baseMin = Math.round(route.routes[0].duration / 60 * OSRM_CALIBRATION);
+      const t = TRAFFIC[traffic.level];
+      const mins = Math.round(baseMin * t.factor);
+      const fmt = m => (m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m} min`);
+      const miles = (route.routes[0].distance / 1609.34).toFixed(1);
+      const arrive = fmtTime(Date.now() + mins * 60000);
+      $('drive').innerHTML = `
+        <div class="drive-head">
+          <div><div class="drive-time">${fmt(mins)}</div><div class="note" style="margin-top:0">Arrive around ${arrive} · ${miles} mi</div></div>
+          <div class="traffic"><span class="dot ${t.dot}"></span>${t.label}</div>
+        </div>
+        <div id="route-map" class="route-map" role="img" aria-label="Map of the driving route to ${esc(RESORT.short)}"></div>
+        <p class="note">${via ? `🏔️ Routed up ${esc(via.name)} (${esc(via.note)}). ` : ''}${fmt(baseMin)} with no traffic. ${esc(traffic.why)}.</p>
+        <div class="actions">
+          <a class="btn" href="${gmapsUrl(lastLocation)}" target="_blank" rel="noopener">Open in Google Maps</a>
+          <button id="locate" class="btn ghost" type="button">↻ Update</button>
+        </div>`;
+      drawRoute(route.routes[0].geometry.coordinates, t.dot, [lat, lon]);
+    } catch (e) {
+      $('drive').innerHTML = `<p class="error">Drive time unavailable (${esc(e.message)}).</p>
+        <div class="actions"><a class="btn" href="${gmapsUrl(lastLocation)}" target="_blank" rel="noopener">Directions</a>
+        <button id="locate" class="btn ghost" type="button">↻ Try again</button></div>`;
+    }
+    $('locate').onclick = locate;
+  }
+
+  let routeMap = null;
+  function drawRoute(coords, trafficDot, start) {
+    if (routeMap) { routeMap.remove(); routeMap = null; }
+    const el = $('route-map');
+    if (!el || typeof L === 'undefined') { if (el) el.remove(); return; }
+    const line = coords.map(([lng, lt]) => [lt, lng]);
+    const color = { good: '#34b35a', warn: '#f08c2e', bad: '#e5484d' }[trafficDot] || '#0a66d1';
+    routeMap = L.map(el, { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(routeMap);
+    L.polyline(line, { color: '#ffffff', weight: 9, opacity: 0.9 }).addTo(routeMap);
+    L.polyline(line, { color, weight: 5 }).addTo(routeMap);
+    const pin = emoji => L.divIcon({ className: 'map-pin', html: emoji, iconSize: [34, 34], iconAnchor: [17, 30] });
+    L.marker(start, { icon: pin('📍'), title: 'You' }).addTo(routeMap);
+    L.marker([RESORT.base.lat, RESORT.base.lon], { icon: pin('🏂'), title: RESORT.name }).addTo(routeMap);
+    routeMap.fitBounds(L.latLngBounds(line), { padding: [24, 24] });
+  }
+
+  // ---------- Orchestration ----------
+  function selectResort(id) {
+    RESORT_ID = id; RESORT = RESORTS[id];
+    $('resort-name').textContent = RESORT.name;
+    $('spot-sub').textContent = `Mid-mountain forecast · ${midElevFt(RESORT).toLocaleString()} ft`;
+    document.title = `SnowZone | ${RESORT.short}`;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.resort === id)));
+    try { localStorage.setItem('snowzone-resort', id); } catch {}
+    const url = new URL(location.href); url.searchParams.set('resort', id); history.replaceState(null, '', url);
+  }
+
+  async function refresh() {
+    const btn = $('refresh');
+    btn.disabled = true;
+    lastRefresh = Date.now();
+    const id = RESORT_ID;
+    try {
+      const data = await fetchForecast(RESORT);
+      if (id !== RESORT_ID) return;
+      forecast = data;
+      todayKey = data.current.time.slice(0, 10);
+      if (!selectedDay || selectedDay < todayKey || !data.daily.time.includes(selectedDay)) selectedDay = todayKey;
+      snowingNow = SNOW_CODES.includes(data.current.weather_code);
+      const cond = analyze(data);
+      renderHero(cond);
+      renderDays(cond);
+      renderChart();
+      renderReport(cond);
+      $('spot-sub').textContent = `Mid-mountain forecast · ${midElevFt(RESORT).toLocaleString()} ft · Updated ${fmtTime(new Date())}`;
+    } catch (e) {
+      $('report').innerHTML = `<p class="error">Forecast unavailable right now (${esc(e.message)}). Try Refresh in a minute.</p>`;
+    }
+    renderCam();
+    if (lastLocation) loadDrive();
+    btn.disabled = false;
+  }
+
+  function switchResort(id) {
+    selectResort(id);
+    selectedDay = null;
+    $('days').innerHTML = '<div class="loading">Loading forecast…</div>';
+    $('report').innerHTML = '<div class="loading">Reading the snow…</div>';
+    if (!lastLocation) driveIdle();
+    refresh();
+  }
+
+  function init() {
+    $('tabs').innerHTML = Object.entries(RESORTS)
+      .map(([rid, r]) => `<button class="tab" type="button" data-resort="${rid}">${esc(r.short)}</button>`).join('');
+    $('tabs').onclick = e => { const b = e.target.closest('.tab'); if (b && b.dataset.resort !== RESORT_ID) switchResort(b.dataset.resort); };
+    $('days').onclick = e => {
+      const b = e.target.closest('.day');
+      if (!b) return;
+      selectedDay = b.dataset.date;
+      document.querySelectorAll('.day').forEach(d => d.setAttribute('aria-pressed', String(d === b)));
+      renderChart();
+    };
+    $('refresh').onclick = refresh;
+
+    const fromUrl = new URLSearchParams(location.search).get('resort');
+    let saved = null; try { saved = localStorage.getItem('snowzone-resort'); } catch {}
+    selectResort([fromUrl, saved].find(r => r && RESORTS[r]) || 'sundance');
+    driveIdle();
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastRefresh > REFRESH_MS / 2) refresh();
+    });
+  }
+
+  init();
+  </script>
+</body>
+</html>
